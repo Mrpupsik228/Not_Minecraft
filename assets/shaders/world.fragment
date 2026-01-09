@@ -1,0 +1,42 @@
+#version 330 core
+
+in vec2 TexCoord;
+in vec3 fragNormal;
+in float fragAO;
+in float fragDistance;
+
+out vec4 outColor;
+
+uniform sampler2D blockAtlas;
+uniform vec3 lightDir = vec3(0.5, 1.0, 0.3);  // Directional light
+uniform vec3 ambientLight = vec3(0.3, 0.3, 0.3);
+uniform vec3 fogColor = vec3(0.53, 0.81, 0.92);  // Sky color
+uniform float fogNear = 50.0;   // Fog starts at this distance
+uniform float fogFar = 150.0;   // Fog is fully opaque at this distance
+
+void main() {
+    // Sample texture from atlas
+    vec4 texColor = texture(blockAtlas, TexCoord);
+
+    // Discard fully transparent pixels (for glass, leaves, etc.)
+    if (texColor.a < 0.1) {
+        discard;
+    }
+
+    vec3 L = normalize(lightDir);
+    vec3 N = normalize(fragNormal);
+
+    float diffuse = max(dot(N, L), 0.0);
+    vec3 lighting = ambientLight + diffuse * vec3(0.7);
+
+    // Apply ambient occlusion (gentler shading)
+    lighting *= fragAO;
+
+    vec3 finalColor = texColor.rgb * lighting;
+
+    // Apply distance-based fog
+    float fogFactor = clamp((fragDistance - fogNear) / (fogFar - fogNear), 0.0, 1.0);
+    finalColor = mix(finalColor, fogColor, fogFactor);
+
+    outColor = vec4(finalColor, texColor.a);
+}

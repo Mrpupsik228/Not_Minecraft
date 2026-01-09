@@ -1,0 +1,39 @@
+#version 330 core
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in uint aNormalId; // face index 0..5
+layout(location = 2) in uint aAmb; // ambient/brightness (0..255)
+layout(location = 3) in vec2 aTexCoord; // texture coordinates
+
+out vec2 TexCoord;
+out vec3 fragNormal;
+out float fragAO;
+out float fragDistance;
+
+uniform mat4 view;
+uniform mat4 projection;
+
+// Get normal vector for a given ID
+vec3 getNormal(uint id) {
+    if (id == 0u) return vec3( 1.0,  0.0,  0.0);  // +X
+    if (id == 1u) return vec3(-1.0,  0.0,  0.0);  // -X
+    if (id == 2u) return vec3( 0.0,  1.0,  0.0);  // +Y
+    if (id == 3u) return vec3( 0.0, -1.0,  0.0);  // -Y
+    if (id == 4u) return vec3( 0.0,  0.0,  1.0);  // +Z
+    return vec3( 0.0,  0.0, -1.0);                 // -Z (id == 5)
+}
+
+void main() {
+    vec3 position = aPos;
+    vec3 normal = getNormal(aNormalId);
+    float ao = float(aAmb) / 255.0;
+
+    vec4 viewPos = view * vec4(position, 1.0);
+    gl_Position = projection * viewPos;
+
+    // Pass texture coordinates and data to fragment shader
+    TexCoord = aTexCoord;
+    fragNormal = normal;
+    fragAO = ao;
+    fragDistance = length(viewPos.xyz);
+}
